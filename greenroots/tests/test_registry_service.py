@@ -4,7 +4,7 @@ import unittest
 
 from greenroots.repository.in_memory_repo import GreenRootsDataStore
 from greenroots.core.models import AllotmentSite, Plot, StandardMember, ConcessionaryMember
-from greenroots.core.enums import PlotStatus
+from greenroots.core.enums import FacilityType, PlotStatus
 from greenroots.core.exceptions import (
     DuplicateEntityException,
     InvalidAllocationException,
@@ -32,6 +32,14 @@ class TestRegistryService(unittest.TestCase):
         site = self.store.sites.get("S1")
         self.assertEqual(site.name, "Riverside North")
         self.assertEqual(site.postcode, "TW2 2BB")
+
+    def test_update_site_facilities(self):
+        self.registry.update_site(
+            "S1",
+            facilities={FacilityType.WATER_TAP, FacilityType.TOOL_LIBRARY},
+        )
+        site = self.store.sites.get("S1")
+        self.assertEqual(site.facilities, {FacilityType.WATER_TAP, FacilityType.TOOL_LIBRARY})
 
     def test_remove_site_blocked_when_plot_occupied(self):
         self.alloc.allocate_plot("S1", "P1", "MEM-001")

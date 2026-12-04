@@ -895,12 +895,19 @@ class GreenRootsApp(tk.Tk):
         txt.configure(state=tk.DISABLED)
 
     def _show_receipt_viewer(self):
+        inv_id = self._selected_value(self.invoice_tree)
+        if inv_id:
+            inv_receipts = self.store.receipts.get_receipts_for_invoice(inv_id)
+            if not inv_receipts:
+                messagebox.showinfo("No Receipts", f"No payment receipts recorded for invoice {inv_id} yet.")
+                return
+            self._display_receipt_popup(inv_receipts[-1])
+            return
         receipts = self.finance_service.get_all_receipts()
         if not receipts:
             messagebox.showinfo("No Receipts", "No payment receipts generated in this session yet.")
             return
-        last_rcp = receipts[-1]
-        self._display_receipt_popup(last_rcp)
+        self._display_receipt_popup(receipts[-1])
 
     # -------------------------------------------------------------
     # TAB 5: ANNOUNCEMENTS

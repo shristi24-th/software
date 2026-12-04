@@ -113,6 +113,13 @@ class TestFinanceService(unittest.TestCase):
                 payment_method=PaymentMethod.DEBIT_CARD,
             )
 
+    def test_receipts_lookup_for_instalments(self):
+        self.finance.record_payment("INV-TEST-01", 25.00, PaymentMethod.CASH, PaymentType.INSTALMENT)
+        self.finance.record_payment("INV-TEST-01", 25.00, PaymentMethod.DEBIT_CARD, PaymentType.INSTALMENT)
+        inv_receipts = self.store.receipts.get_receipts_for_invoice("INV-TEST-01")
+        self.assertEqual(len(inv_receipts), 2)
+        self.assertEqual(inv_receipts[-1].remaining_balance, 50.00)
+
 
 if __name__ == "__main__":
     unittest.main()

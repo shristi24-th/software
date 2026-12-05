@@ -139,6 +139,17 @@ class TestReportAndIntegrity(unittest.TestCase):
         self.store.clear_all()
         self.assertEqual(self.store.receipts.count(), 0)
 
+    def test_past_due_unpaid_invoice_reports_overdue(self):
+        overdue_inv = ChargeInvoice(
+            "INV-LATE", "ALC-1", "SITE-01", "P101", "MEM-1",
+            50.0, 12.5, 0.0, due_date="2020-01-01"
+        )
+        self.assertEqual(overdue_inv.status, InvoiceStatus.OVERDUE)
+        overdue_inv.record_payment_credit(20.0)
+        self.assertEqual(overdue_inv.status, InvoiceStatus.OVERDUE)
+        overdue_inv.record_payment_credit(42.5)
+        self.assertEqual(overdue_inv.status, InvoiceStatus.PAID)
+
 
 if __name__ == "__main__":
     unittest.main()

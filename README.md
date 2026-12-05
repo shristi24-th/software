@@ -118,14 +118,14 @@ python -m pytest greenroots/tests -v
 ---
 
 ## 5. Test Suite Verification Summary
-The automated test suite contains 39 unit tests covering:
+The automated test suite contains 42 unit tests covering:
 * `test_domain_models.py`: Encapsulation, polymorphic discount dispatch, property validation, site aggregate composition.
 * `test_fee_strategy.py`: Standard vs. concession pricing algorithms, strategy context resolution.
 * `test_allocation_rules.py`: Happy-path allocations, double-booking prevention (`PlotNotAvailableException`), household limit enforcement (`MemberAllocationLimitExceededException`), plot release.
-* `test_finance_service.py`: Invoice reconciliation, instalment tracking, excessive payment rejection (`ExcessivePaymentException`), receipt formatting.
+* `test_finance_service.py`: Invoice reconciliation, instalment tracking, multiple receipt lookup, excessive payment rejection (`ExcessivePaymentException`), receipt formatting.
 * `test_persistence.py`: User-initiated JSON export/import cycle, CSV generation.
-* `test_registry_service.py`: Create/update/remove of sites, plots and members, removal safeguards, member ID generation, allocation transfer (including a failed transfer leaving data unchanged).
-* `test_report_and_integrity.py`: Reporting chart title/legend formatting (D8), constructor validation, zero-due invoice status, announcement site validation, Observer dispatch, `ReceiptRepository`, and atomic JSON restore.
+* `test_registry_service.py`: Create/update/remove of sites, plots and members, facility updates, removal safeguards, member ID generation, allocation transfer (including a failed transfer leaving data unchanged).
+* `test_report_and_integrity.py`: Reporting chart title/legend formatting (D8), constructor validation, zero-due and overdue invoice status, announcement site validation, Observer dispatch, `ReceiptRepository`, and atomic JSON restore.
 
 ---
 
@@ -141,6 +141,6 @@ GreenRoots_Software_Artefact_corrected/
     ├── repository/  # Generic InMemoryRepository[T] and GreenRootsDataStore
     ├── services/    # Allocation, Registry, Strategy, Finance, Observer, Report, Persistence
     ├── gui/         # Multi-tab Tkinter GUI
-    └── tests/       # 39 automated unittest / pytest unit tests
+    └── tests/       # 42 automated unittest / pytest unit tests
 ```
-Version control uses Git (`main` branch with conventional commits) hosted at `https://github.com/shristi24-th/software`.
+Version control uses Git (`main`, `develop`, and feature branches with conventional commits) hosted at `https://github.com/shristi24-th/software`.

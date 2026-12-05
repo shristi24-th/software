@@ -711,6 +711,9 @@ class ChargeInvoice:
     def status(self) -> InvoiceStatus:
         if self.outstanding_balance == 0.0:
             return InvoiceStatus.PAID
+        today = datetime.now().strftime("%Y-%m-%d")
+        if self.due_date < today:
+            return InvoiceStatus.OVERDUE
         elif self.amount_paid > 0:
             return InvoiceStatus.PARTIALLY_PAID
         return InvoiceStatus.PENDING

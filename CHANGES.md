@@ -38,7 +38,10 @@
 - `services/fee_strategy.py`, `repository/in_memory_repo.py` & `gui/app.py`: extracted shared
   `_compute_subtotal()` helper on `FeeCalculationStrategy`, replaced raw `receipts` dict with
   `ReceiptRepository(InMemoryRepository[Receipt])`, and removed unused `self.fee_context` in GUI.
-- README: removed the "Target Grade" line, updated the test count (now 39) and the library list,
+- `gui/app.py` & `core/models.py`: added site `FacilityType` selection in Add/Edit Site dialogs,
+  selected-invoice receipt lookup in Billing & Payments, and `InvoiceStatus.OVERDUE` evaluation
+  for past-due unpaid invoices.
+- README: removed the "Target Grade" line, updated the test count (now 42) and the library list,
   and described the new features.
-- 12 new tests in `greenroots/tests/test_registry_service.py` and 8 new tests in
-  `greenroots/tests/test_report_and_integrity.py`. All 39 tests pass (unittest and pytest).
+- 13 tests in `greenroots/tests/test_registry_service.py`, 5 tests in `test_finance_service.py`,
+  and 9 tests in `greenroots/tests/test_report_and_integrity.py`. All 42 tests pass (unittest and pytest).

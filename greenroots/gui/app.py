@@ -38,9 +38,10 @@ from greenroots.core.enums import (
     ConcessionType,
     PaymentMethod,
     PaymentType,
+    FacilityType,
     AnnouncementCategory,
 )
-from greenroots.core.exceptions import GreenRootsException
+from greenroots.core.exceptions import GreenRootsException, ValidationError
 
 
 class GreenRootsApp(tk.Tk):
@@ -272,11 +273,26 @@ class GreenRootsApp(tk.Tk):
         self._populate_plots_for_site(site_id)
 
     # ---- site CRUD
+    @staticmethod
+    def _parse_facilities(raw: str) -> set:
+        if not raw.strip():
+            return set()
+        items = [part.strip() for part in raw.split(",") if part.strip()]
+        valid = {f.value: f for f in FacilityType}
+        unknown = [item for item in items if item not in valid]
+        if unknown:
+            raise ValidationError(
+                "facilities",
+                f"Unknown facility: {', '.join(unknown)}. Valid: {', '.join(valid)}",
+            )
+        return {valid[item] for item in items}
+
     def _add_site(self):
         def save(v):
             self.registry_service.add_site(AllotmentSite(
                 site_id=v["site_id"], name=v["name"], address=v["address"], postcode=v["postcode"],
                 site_manager=v["manager"], manager_phone=v["phone"], manager_email=v["email"],
+                facilities=self._parse_facilities(v["facilities"]),
             ))
             self._selected_site_id = v["site_id"]
             self.status_var.set(f"Site {v['site_id']} added.")
@@ -291,6 +307,7 @@ class GreenRootsApp(tk.Tk):
             ("manager", "Site Manager:", "", None),
             ("phone", "Manager Phone:", "", None),
             ("email", "Manager Email:", "", None),
+            ("facilities", "Facilities (comma-sep):", FacilityType.WATER_TAP.value, None),
         ], save)
 
     def _edit_site(self):
@@ -304,6 +321,7 @@ class GreenRootsApp(tk.Tk):
             self.registry_service.update_site(
                 site_id, name=v["name"], address=v["address"], postcode=v["postcode"],
                 site_manager=v["manager"], manager_phone=v["phone"], manager_email=v["email"],
+                facilities=self._parse_facilities(v["facilities"]),
             )
             self.status_var.set(f"Site {site_id} updated.")
         self._form_dialog(f"Edit Site {site_id}", [
@@ -313,6 +331,7 @@ class GreenRootsApp(tk.Tk):
             ("manager", "Site Manager:", s.site_manager, None),
             ("phone", "Manager Phone:", s.manager_phone, None),
             ("email", "Manager Email:", s.manager_email, None),
+            ("facilities", "Facilities (comma-sep):", ", ".join(sorted(f.value for f in s.facilities)), None),
         ], save)
 
     def _remove_site(self):
@@ -876,12 +895,19 @@ class GreenRootsApp(tk.Tk):
         txt.configure(state=tk.DISABLED)
 
     def _show_receipt_viewer(self):
+        inv_id = self._selected_value(self.invoice_tree)
+        if inv_id:
+            inv_receipts = self.store.receipts.get_receipts_for_invoice(inv_id)
+            if not inv_receipts:
+                messagebox.showinfo("No Receipts", f"No payment receipts recorded for invoice {inv_id} yet.")
+                return
+            self._display_receipt_popup(inv_receipts[-1])
+            return
         receipts = self.finance_service.get_all_receipts()
         if not receipts:
             messagebox.showinfo("No Receipts", "No payment receipts generated in this session yet.")
             return
-        last_rcp = receipts[-1]
-        self._display_receipt_popup(last_rcp)
+        self._display_receipt_popup(receipts[-1])
 
     # -------------------------------------------------------------
     # TAB 5: ANNOUNCEMENTS

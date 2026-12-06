@@ -150,6 +150,35 @@ class TestReportAndIntegrity(unittest.TestCase):
         overdue_inv.record_payment_credit(42.5)
         self.assertEqual(overdue_inv.status, InvoiceStatus.PAID)
 
+    def test_update_and_remove_announcement(self):
+        svc = AnnouncementService(self.store)
+        ann = svc.publish_announcement(
+            title="Initial Notice",
+            description="Gate painting on Monday.",
+            category=AnnouncementCategory.MAINTENANCE,
+            site_id="SITE-01",
+        )
+        updated = svc.update_announcement(
+            ann.announcement_id,
+            title="Updated Notice",
+            description="Moved to Tuesday.",
+            category=AnnouncementCategory.FACILITY_CLOSURE,
+            site_id=None,
+        )
+        self.assertEqual(updated.title, "Updated Notice")
+        self.assertEqual(updated.category, AnnouncementCategory.FACILITY_CLOSURE)
+        self.assertIsNone(updated.site_id)
+
+        with self.assertRaises(ValidationError):
+            svc.update_announcement(ann.announcement_id, title="   ")
+        with self.assertRaises(EntityNotFoundException):
+            svc.update_announcement(ann.announcement_id, site_id="SITE-MISSING")
+
+        svc.remove_announcement(ann.announcement_id)
+        self.assertEqual(svc.get_all_announcements(), [])
+        with self.assertRaises(EntityNotFoundException):
+            svc.remove_announcement(ann.announcement_id)
+
 
 if __name__ == "__main__":
     unittest.main()

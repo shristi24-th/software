@@ -969,6 +969,15 @@ class GreenRootsApp(tk.Tk):
 
         self.ann_tree.pack(fill=tk.BOTH, expand=True)
 
+        ann_btns = ttk.Frame(bottom_frame)
+        ann_btns.pack(fill=tk.X, pady=(6, 0))
+        ttk.Button(ann_btns, text="Edit Notice", command=self._edit_announcement).pack(side=tk.LEFT, padx=(0, 4))
+        ttk.Button(ann_btns, text="Remove Notice", command=self._remove_announcement).pack(side=tk.LEFT)
+
+    @staticmethod
+    def _parse_announcement_site(target: str) -> Optional[str]:
+        return None if not target or target == "All Sites" else target.split(" - ")[0]
+
     def _handle_publish_announcement(self):
         title = self.ann_title_entry.get().strip()
         desc = self.ann_desc_entry.get().strip()
@@ -978,8 +987,7 @@ class GreenRootsApp(tk.Tk):
             messagebox.showwarning("Missing Title", "Please enter an announcement title.")
             return
 
-        target = self.ann_site_var.get()
-        site_id = None if not target or target == "All Sites" else target.split(" - ")[0]
+        site_id = self._parse_announcement_site(self.ann_site_var.get())
         try:
             self.announcement_service.publish_announcement(
                 title=title,
@@ -995,6 +1003,44 @@ class GreenRootsApp(tk.Tk):
         self.ann_desc_entry.delete(0, tk.END)
         self.refresh_all_views()
         messagebox.showinfo("Published", "Notice disseminated to registered subscribers.")
+
+    def _edit_announcement(self):
+        ann_id = self._selected_value(self.ann_tree)
+        if not ann_id or not self.store.announcements.exists(ann_id):
+            messagebox.showwarning("Select Notice", "Please select a notice to edit.")
+            return
+        ann = self.store.announcements.get(ann_id)
+        site_opts = ["All Sites"] + [f"{s.site_id} - {s.name}" for s in self.store.sites.get_all()]
+        current_target = "All Sites"
+        if ann.site_id:
+            match = next((opt for opt in site_opts if opt.startswith(f"{ann.site_id} - ")), ann.site_id)
+            current_target = match
+
+        def save(v):
+            self.announcement_service.update_announcement(
+                ann_id,
+                title=v["title"],
+                description=v["description"],
+                category=AnnouncementCategory(v["category"]),
+                site_id=self._parse_announcement_site(v["target"]),
+            )
+            self.status_var.set(f"Notice {ann_id} updated.")
+
+        self._form_dialog(f"Edit Notice {ann_id}", [
+            ("title", "Title:", ann.title, None),
+            ("description", "Description:", ann.description, None),
+            ("category", "Category:", ann.category.value, [c.value for c in AnnouncementCategory]),
+            ("target", "Target Site:", current_target, site_opts),
+        ], save)
+
+    def _remove_announcement(self):
+        ann_id = self._selected_value(self.ann_tree)
+        if not ann_id:
+            messagebox.showwarning("Select Notice", "Please select a notice to remove.")
+            return
+        if messagebox.askyesno("Confirm Removal", f"Remove notice '{ann_id}' from the bulletin board?"):
+            self._run_action(lambda: self.announcement_service.remove_announcement(ann_id),
+                             "Notice Removed", f"Notice '{ann_id}' has been removed.")
 
     # -------------------------------------------------------------
     # TAB 6: REPORTS & VISUAL ANALYTICS

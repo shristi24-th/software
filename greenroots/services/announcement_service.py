@@ -3,12 +3,15 @@ Observer Pattern: Site Announcements and Notification Service
 """
 
 from abc import ABC, abstractmethod
-from typing import List, Optional
+from typing import Any, List, Optional
 from datetime import datetime
 
+from greenroots.core.exceptions import ValidationError
 from greenroots.core.models import Announcement
 from greenroots.core.enums import AnnouncementCategory
 from greenroots.repository.in_memory_repo import GreenRootsDataStore
+
+_UNSET = object()
 
 
 class AnnouncementObserver(ABC):
@@ -53,6 +56,12 @@ class AnnouncementService:
         for observer in self._observers:
             observer.update(announcement)
 
+    def _resolve_site_id(self, site_id: Optional[str]) -> Optional[str]:
+        target_site_id = site_id.strip() if site_id and site_id.strip() else None
+        if target_site_id is not None:
+            self._store.sites.get_or_fail(target_site_id)
+        return target_site_id
+
     def publish_announcement(
         self,
         title: str,
@@ -63,9 +72,7 @@ class AnnouncementService:
         is_urgent: bool = False,
     ) -> Announcement:
         """Creates, stores, and dispatches an announcement."""
-        target_site_id = site_id.strip() if site_id and site_id.strip() else None
-        if target_site_id is not None:
-            self._store.sites.get_or_fail(target_site_id)
+        target_site_id = self._resolve_site_id(site_id)
 
         announcement = Announcement(
             announcement_id="",
@@ -80,6 +87,42 @@ class AnnouncementService:
         self._store.announcements.add(announcement)
         self._notify(announcement)
         return announcement
+
+    def update_announcement(
+        self,
+        announcement_id: str,
+        title: Optional[str] = None,
+        description: Optional[str] = None,
+        category: Optional[AnnouncementCategory] = None,
+        site_id: Any = _UNSET,
+        is_urgent: Optional[bool] = None,
+    ) -> Announcement:
+        """Updates an existing notice and notifies subscribers of the revision."""
+        ann = self._store.announcements.get_or_fail(announcement_id)
+        if title is not None:
+            if not title.strip():
+                raise ValidationError("title", "Announcement title cannot be empty.")
+            ann.title = title.strip()
+        if description is not None:
+            ann.description = description.strip()
+        if category is not None:
+            ann.category = (
+                category if isinstance(category, AnnouncementCategory) else AnnouncementCategory(category)
+            )
+        if site_id is not _UNSET:
+            ann.site_id = self._resolve_site_id(site_id)
+        if is_urgent is not None:
+            ann.is_urgent = bool(is_urgent)
+
+        self._store.announcements.update(ann)
+        self._notify(ann)
+        return ann
+
+    def remove_announcement(self, announcement_id: str) -> Announcement:
+        """Deletes an announcement from the notice board."""
+        ann = self._store.announcements.get_or_fail(announcement_id)
+        self._store.announcements.delete(announcement_id)
+        return ann
 
     def get_announcements_for_site(self, site_id: Optional[str]) -> List[Announcement]:
         return self._store.announcements.get_active_for_site(site_id)

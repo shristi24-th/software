@@ -886,28 +886,56 @@ class GreenRootsApp(tk.Tk):
         btn_confirm.grid(row=5, column=0, columnspan=2, pady=15)
 
     def _display_receipt_popup(self, receipt):
+        self._display_receipt_history_popup([receipt], title="Official Payment Confirmation Receipt")
+
+    def _display_receipt_history_popup(self, receipts, title: str = "Receipt History & Vouchers"):
         pop = tk.Toplevel(self)
-        pop.title("Official Payment Confirmation Receipt")
-        pop.geometry("520x460")
+        pop.title(title)
+        pop.geometry("580x500")
+        pop.transient(self)
+
         txt = scrolledtext.ScrolledText(pop, wrap=tk.WORD, font=("Courier New", 9))
+
+        def show_receipt(idx: int):
+            txt.configure(state=tk.NORMAL)
+            txt.delete("1.0", tk.END)
+            txt.insert(tk.END, receipts[idx].generate_printable_receipt())
+            txt.configure(state=tk.DISABLED)
+
+        if len(receipts) > 1:
+            sel_bar = ttk.Frame(pop, padding=(10, 10, 10, 0))
+            sel_bar.pack(fill=tk.X)
+            ttk.Label(sel_bar, text=f"Select Receipt ({len(receipts)} total):").pack(side=tk.LEFT, padx=(0, 8))
+            options = [
+                f"{i + 1}. {r.receipt_id} | {r.timestamp} | £{r.amount_paid:.2f} | {r.payment_method}"
+                for i, r in enumerate(receipts)
+            ]
+            sel_var = tk.StringVar(value=options[-1])
+            combo = ttk.Combobox(sel_bar, textvariable=sel_var, values=options, state="readonly", width=52)
+            combo.pack(side=tk.LEFT, fill=tk.X, expand=True)
+            combo.bind("<<ComboboxSelected>>", lambda _e: show_receipt(combo.current()))
+
         txt.pack(fill=tk.BOTH, expand=True, padx=10, pady=10)
-        txt.insert(tk.END, receipt.generate_printable_receipt())
-        txt.configure(state=tk.DISABLED)
+        show_receipt(len(receipts) - 1)
 
     def _show_receipt_viewer(self):
         inv_id = self._selected_value(self.invoice_tree)
         if inv_id:
-            inv_receipts = self.store.receipts.get_receipts_for_invoice(inv_id)
+            try:
+                inv_receipts = self.finance_service.get_receipts_for_invoice(inv_id)
+            except GreenRootsException as gre:
+                messagebox.showerror("Receipt Error", str(gre))
+                return
             if not inv_receipts:
                 messagebox.showinfo("No Receipts", f"No payment receipts recorded for invoice {inv_id} yet.")
                 return
-            self._display_receipt_popup(inv_receipts[-1])
+            self._display_receipt_history_popup(inv_receipts, title=f"Receipts for Invoice {inv_id}")
             return
         receipts = self.finance_service.get_all_receipts()
         if not receipts:
             messagebox.showinfo("No Receipts", "No payment receipts generated in this session yet.")
             return
-        self._display_receipt_popup(receipts[-1])
+        self._display_receipt_history_popup(receipts, title="All Session Payment Receipts")
 
     # -------------------------------------------------------------
     # TAB 5: ANNOUNCEMENTS

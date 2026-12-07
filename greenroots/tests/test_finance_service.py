@@ -14,6 +14,7 @@ from greenroots.core.enums import (
     InvoiceStatus,
 )
 from greenroots.core.exceptions import (
+    EntityNotFoundException,
     InvalidPaymentException,
     ExcessivePaymentException,
 )
@@ -114,11 +115,16 @@ class TestFinanceService(unittest.TestCase):
             )
 
     def test_receipts_lookup_for_instalments(self):
-        self.finance.record_payment("INV-TEST-01", 25.00, PaymentMethod.CASH, PaymentType.INSTALMENT)
-        self.finance.record_payment("INV-TEST-01", 25.00, PaymentMethod.DEBIT_CARD, PaymentType.INSTALMENT)
-        inv_receipts = self.store.receipts.get_receipts_for_invoice("INV-TEST-01")
-        self.assertEqual(len(inv_receipts), 2)
+        _, first = self.finance.record_payment("INV-TEST-01", 25.00, PaymentMethod.CASH, PaymentType.INSTALMENT)
+        _, second = self.finance.record_payment("INV-TEST-01", 25.00, PaymentMethod.DEBIT_CARD, PaymentType.INSTALMENT)
+        inv_receipts = self.finance.get_receipts_for_invoice("INV-TEST-01")
+        self.assertEqual(inv_receipts, [first, second])
+        self.assertEqual(inv_receipts[0].remaining_balance, 75.00)
         self.assertEqual(inv_receipts[-1].remaining_balance, 50.00)
+
+    def test_get_receipts_for_unknown_invoice_raises(self):
+        with self.assertRaises(EntityNotFoundException):
+            self.finance.get_receipts_for_invoice("INV-MISSING")
 
 
 if __name__ == "__main__":

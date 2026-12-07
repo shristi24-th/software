@@ -117,5 +117,10 @@ class FinanceService:
     def get_receipt(self, receipt_id: str) -> Optional[Receipt]:
         return self._store.receipts.get(receipt_id)
 
+    def get_receipts_for_invoice(self, invoice_id: str) -> List[Receipt]:
+        """Returns all payment receipts recorded against a given invoice."""
+        self._store.invoices.get_or_fail(invoice_id)
+        return self._store.receipts.get_receipts_for_invoice(invoice_id)
+
     def get_all_receipts(self) -> List[Receipt]:
         return self._store.receipts.get_all()

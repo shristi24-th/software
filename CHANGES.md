@@ -43,5 +43,8 @@
   for past-due unpaid invoices.
 - README: removed the "Target Grade" line, updated the test count (now 42) and the library list,
   and described the new features.
-- 13 tests in `greenroots/tests/test_registry_service.py`, 5 tests in `test_finance_service.py`,
-  and 9 tests in `greenroots/tests/test_report_and_integrity.py`. All 42 tests pass (unittest and pytest).
+- 13 tests in `greenroots/tests/test_registry_service.py`, 6 tests in `test_finance_service.py`,
+  and 12 tests in `greenroots/tests/test_report_and_integrity.py`.
+- `services/announcement_service.py` & `gui/app.py` (`feature/announcement-crud`): added `update_announcement()` and `remove_announcement()` with Edit/Remove Notice controls in Tab 5.
+- `services/finance_service.py` & `gui/app.py` (`feature/receipt-history`): added `get_receipts_for_invoice()` and multi-receipt selector dropdown in the receipt viewer popup.
+- `tests/test_report_and_integrity.py`, `README.md` & `CHANGES.md` (`feature/cli-and-docs`): added CLI summary and chart rendering tests. All 46 tests pass (unittest and pytest).

@@ -10,7 +10,7 @@
 GreenRoots is an enterprise-grade, in-memory, object-oriented desktop application designed to streamline the administration of multi-site community allotments across Greater London. It completely replaces inefficient paper and spreadsheet logs with an architecturally decoupled Python system supporting site and plot management, member tiering, automated invariant-enforced allocations, maintenance fee generation via the Strategy Pattern, simulated payments, receipt generation, and visual analytics.
 
 ### Key Architectural Characteristics
-* **Language & Libraries:** Python 3.12+. Third-party: `matplotlib`, `pytest`. Standard library: `abc`, `csv`, `datetime`, `enum`, `json`, `os`, `random`, `sys`, `tempfile` (tests), `tkinter`, `typing`, `unittest`.
+* **Language & Libraries:** Python 3.12+. Third-party: `matplotlib`, `pytest`. Standard library: `abc`, `contextlib` (tests), `csv`, `datetime`, `enum`, `io` (tests), `json`, `os`, `random`, `sys`, `tempfile` (tests), `tkinter`, `typing`, `unittest`.
 * **Persistence Paradigm:** 100% In-Memory Python data collections (`dict`, `list`, `set`) wrapped within Generic Repository abstractions. User-initiated JSON snapshot and CSV export/import handlers operate strictly on demand without compromising the in-memory architecture.
 * **Graphical User Interface:** Modernised multi-tab desktop UI built in **Tkinter**, featuring embedded **Matplotlib** operational and financial charts.
 * **Testing:** Dual-harness test suite supported by both Python `unittest` and `pytest`.
@@ -91,8 +91,8 @@ python main.py
 * **Tab 1: Sites & Plots:** Add, edit and remove allotment sites and plots, inspect plot dimensions and monitor occupancy. Sites with occupied plots, and occupied plots, cannot be removed.
 * **Tab 2: Plot Holders:** Register, edit and remove Standard and Concessionary members with input validation. Members holding plots or owing money cannot be removed.
 * **Tab 3: Allocations:** Allocate available plots, transfer an allocation to another member, or release it. Enforces business rules (prevents double allocation, limits 2 plots per member) and generates maintenance charge notices automatically.
-* **Tab 4: Billing & Payments:** Review itemised invoices, record one-off or instalment payments, view balances, and generate printable payment receipts (simulated).
-* **Tab 5: Notices & Bulletins:** Publish announcements to a chosen site or to all sites.
+* **Tab 4: Billing & Payments:** Review itemised invoices, record one-off or instalment payments, view balances, and browse printable payment receipts for any instalment or session payment (simulated).
+* **Tab 5: Notices & Bulletins:** Publish, edit, and remove announcements targeted to a chosen site or broadcast across all sites.
 * **Tab 6: Visual Analytics:** Live executive dashboard featuring embedded Matplotlib charts (plot availability bar chart and financial recovery pie chart).
 * **Tab 7: Backup & Restore:** Initiate on-demand JSON system snapshots and export plots and members to CSV tables.
 
@@ -118,14 +118,14 @@ python -m pytest greenroots/tests -v
 ---
 
 ## 5. Test Suite Verification Summary
-The automated test suite contains 42 unit tests covering:
+The automated test suite contains 46 unit tests covering:
 * `test_domain_models.py`: Encapsulation, polymorphic discount dispatch, property validation, site aggregate composition.
 * `test_fee_strategy.py`: Standard vs. concession pricing algorithms, strategy context resolution.
 * `test_allocation_rules.py`: Happy-path allocations, double-booking prevention (`PlotNotAvailableException`), household limit enforcement (`MemberAllocationLimitExceededException`), plot release.
-* `test_finance_service.py`: Invoice reconciliation, instalment tracking, multiple receipt lookup, excessive payment rejection (`ExcessivePaymentException`), receipt formatting.
+* `test_finance_service.py`: Invoice reconciliation, instalment tracking, chronological invoice receipt history lookup and missing-invoice guards, excessive payment rejection (`ExcessivePaymentException`), receipt formatting.
 * `test_persistence.py`: User-initiated JSON export/import cycle, CSV generation.
 * `test_registry_service.py`: Create/update/remove of sites, plots and members, facility updates, removal safeguards, member ID generation, allocation transfer (including a failed transfer leaving data unchanged).
-* `test_report_and_integrity.py`: Reporting chart title/legend formatting (D8), constructor validation, zero-due and overdue invoice status, announcement site validation, Observer dispatch, `ReceiptRepository`, and atomic JSON restore.
+* `test_report_and_integrity.py`: CLI overview output, occupancy and financial chart rendering (empty & populated states, D8), constructor validation, zero-due and overdue invoice status, announcement CRUD & site validation, Observer dispatch, `ReceiptRepository`, and atomic JSON restore.
 
 ---
 
@@ -141,6 +141,6 @@ GreenRoots_Software_Artefact_corrected/
     ├── repository/  # Generic InMemoryRepository[T] and GreenRootsDataStore
     ├── services/    # Allocation, Registry, Strategy, Finance, Observer, Report, Persistence
     ├── gui/         # Multi-tab Tkinter GUI
-    └── tests/       # 42 automated unittest / pytest unit tests
+    └── tests/       # 46 automated unittest / pytest unit tests
 ```
 Version control uses Git (`main`, `develop`, and feature branches with conventional commits) hosted at `https://github.com/shristi24-th/software`.

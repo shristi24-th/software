@@ -1,8 +1,12 @@
 """Unit Tests for Reporting Charts, Domain Validation Hardening, and Service Integrity."""
 
+import contextlib
+import io
 import os
 import tempfile
 import unittest
+
+from main import run_cli_overview, seed_sample_data
 
 from greenroots.core.enums import AnnouncementCategory, InvoiceStatus, PaymentMethod
 from greenroots.core.exceptions import EntityNotFoundException, ValidationError
@@ -149,6 +153,62 @@ class TestReportAndIntegrity(unittest.TestCase):
         self.assertEqual(overdue_inv.status, InvoiceStatus.OVERDUE)
         overdue_inv.record_payment_credit(42.5)
         self.assertEqual(overdue_inv.status, InvoiceStatus.PAID)
+
+    def test_update_and_remove_announcement(self):
+        svc = AnnouncementService(self.store)
+        ann = svc.publish_announcement(
+            title="Initial Notice",
+            description="Gate painting on Monday.",
+            category=AnnouncementCategory.MAINTENANCE,
+            site_id="SITE-01",
+        )
+        updated = svc.update_announcement(
+            ann.announcement_id,
+            title="Updated Notice",
+            description="Moved to Tuesday.",
+            category=AnnouncementCategory.FACILITY_CLOSURE,
+            site_id=None,
+        )
+        self.assertEqual(updated.title, "Updated Notice")
+        self.assertEqual(updated.category, AnnouncementCategory.FACILITY_CLOSURE)
+        self.assertIsNone(updated.site_id)
+
+        with self.assertRaises(ValidationError):
+            svc.update_announcement(ann.announcement_id, title="   ")
+        with self.assertRaises(EntityNotFoundException):
+            svc.update_announcement(ann.announcement_id, site_id="SITE-MISSING")
+
+        svc.remove_announcement(ann.announcement_id)
+        self.assertEqual(svc.get_all_announcements(), [])
+        with self.assertRaises(EntityNotFoundException):
+            svc.remove_announcement(ann.announcement_id)
+
+    def test_cli_overview_outputs_seeded_network_metrics(self):
+        seeded = GreenRootsDataStore()
+        seed_sample_data(seeded)
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            run_cli_overview(seeded)
+        output = buf.getvalue()
+        self.assertIn("Total Managed Sites        : 4", output)
+        self.assertIn("Total Allotment Plots       : 14", output)
+        self.assertIn("SITE-01", output)
+        self.assertIn("SITE-04", output)
+        self.assertIn("405.38", output)
+
+    def test_occupancy_and_empty_charts_render_cleanly(self):
+        empty_report = ReportService(GreenRootsDataStore())
+        empty_occ = empty_report.create_occupancy_chart()
+        self.assertIn("No Site Data Available", [t.get_text() for t in empty_occ.axes[0].texts])
+        empty_fin = empty_report.create_financial_chart()
+        self.assertIn("No Billing Data Recorded", [t.get_text() for t in empty_fin.axes[0].texts])
+
+        pop_report = ReportService(self.store)
+        occ_fig = pop_report.create_occupancy_chart()
+        ax = occ_fig.axes[0]
+        self.assertEqual(ax.get_title(), "Plot Occupancy Breakdown by Allotment Site")
+        legend_labels = [t.get_text() for t in ax.get_legend().get_texts()]
+        self.assertEqual(legend_labels, ["Occupied", "Available"])
 
 
 if __name__ == "__main__":
